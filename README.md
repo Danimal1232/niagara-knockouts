@@ -16,11 +16,17 @@ Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows
 - AI Advanced Robotics
 
 ## Status
-v34, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
+v35, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
 
 Free to play. All rights reserved by the creators.
 
 ## Changelog
+### v35
+- Level 5 Clifton Hill Neon Nights: flat walkable neon background, flickering signs, Ferris wheel chase lights
+- New baddies: hoodie/biker/casino/punk/bruiser thugs, vampire blink-dash, fortune teller glowballs, realistic seagull that swoops at your head then flies off (roll to dodge, jump to swat)
+- Funny weapons: cotton candy (sticky), glow sticks, funnel cake, snow globe (thrown), prize mallet, rubber chicken (squeaks); hamburger heal
+- Baby stroller rescue: push it through the level and protect it for +2000 and a team heal
+- Sprite animation pass: hero walk bob/attack lunge/motion ghost, enemy bob/lean/lunge/recoil, no stretched art
 ### v34
 - Xbox rumble + hit feedback: hit taken, block, shield, KO, boss hit/KO and pickup buzz, scaled intensity, safe no-op if unsupported
 - Two controllers for two players: first connected pad is Pad1/P1, second is Pad2/P2, independent input and rumble per pad, Pad1/Pad2 connected indicator on title/pause
