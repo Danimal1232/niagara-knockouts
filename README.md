@@ -16,11 +16,13 @@ Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows
 - AI Advanced Robotics
 
 ## Status
-v35, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
+v36, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
 
 Free to play. All rights reserved by the creators.
 
 ## Changelog
+### v36
+- Seagull size fix: sprite scaled to about 1/3 (104px to 36px, wingspan about hero torso width), swoop retargeted to head height, hitboxes shrunk to match visual, roll/jump-swat still work
 ### v35
 - Level 5 Clifton Hill Neon Nights: flat walkable neon background, flickering signs, Ferris wheel chase lights
 - New baddies: hoodie/biker/casino/punk/bruiser thugs, vampire blink-dash, fortune teller glowballs, realistic seagull that swoops at your head then flies off (roll to dodge, jump to swat)
