@@ -16,13 +16,16 @@ Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows
 - AI Advanced Robotics
 
 ## Status
-v37, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
+v38, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
 
 Free to play. All rights reserved by the creators.
 
 ## Changelog
+### v38
+- Missing legs fixed: fortune teller and vampire frames recut full-body (walk/attack/hurt/KO legs visible), Vampire Lord cape is now an effect behind his full body
+- New baddies only reduced 15% (hoodie/biker/casino/punk/bruiser/vampire/fortune/seagull/Vampire Lord); heroes and original characters unchanged; Lord still tall at 1.36x hero
 ### v37
-- Vampire Lord boss at the end of Level 5 Clifton Hill Neon Nights: tall (about 1.6x hero height), boss intro and named health bar, blink dash behind you, cape sweep, glowballs, bat swarm, phase summons, KO wins the game
+- Vampire Lord boss at the end of Level 5 Clifton Hill Neon Nights: tall (about 1.36x hero height), boss intro and named health bar, blink dash behind you, cape sweep, glowballs, bat swarm, phase summons, KO wins the game
 - Seagull food thief: any food/health pickup (hamburger, heart, funnel cake, cotton candy) can trigger a gull swoop - it steals the food and flies away; swat it to make it drop the food, roll to dodge the head hit
 - Sprite animation frames for thugs, vampire, fortune teller and seagull (fly/dive/steal/carry), cut clean, never stretched
 ### v36
