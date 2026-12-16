@@ -16,11 +16,17 @@ Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows
 - AI Advanced Robotics
 
 ## Status
-v38, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
+v39, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
 
 Free to play. All rights reserved by the creators.
 
 ## Changelog
+### v39
+- Repo build compressed to 19.5MB for GitHub upload (PNG/JPEG art recompressed to WebP, same dimensions, no stretch); white wedge/fringe alpha cleanup on new sprites (under arms/cape/legs), legit white clothing and seagull preserved
+- Boss walking backwards fixed: Vampire Lord/King art faces left, flip rule corrected per sheet; punk/Rex/Warlord face right
+- Way more sprites: punk 34 frames (walk/punch/kick/hurt/block/down/getup), Vampire Lord 52, crown King 32 (phase 2 transform, phase 3 enrage), Mecha-Rex 16, Falls Warlord 16, all walk/attack/hurt/KO facing correct
+- Distinct walk cycles per character: stride speed, bob, lean, arm swing and sway differ for heroes, thugs, vampire, fortune and bosses
+- Hearts: max 5 total, heart pickup +3 to +5 hearts capped at 5, heart drops much rarer (3%, rotation every 30 kills)
 ### v38
 - Missing legs fixed: fortune teller and vampire frames recut full-body (walk/attack/hurt/KO legs visible), Vampire Lord cape is now an effect behind his full body
 - New baddies only reduced 15% (hoodie/biker/casino/punk/bruiser/vampire/fortune/seagull/Vampire Lord); heroes and original characters unchanged; Lord still tall at 1.36x hero
