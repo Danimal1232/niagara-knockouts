@@ -70,7 +70,7 @@
   #kbLegend .kbl-s { color: #9fe8ff; font-size: calc(var(--u) * 11px); }
   #kbLegend.compact { font-size: calc(var(--u) * 10.5px); line-height: 1.38; padding: calc(var(--u) * 5px) calc(var(--u) * 10px); }
   #kbLegend.compact .kbl-t { font-size: calc(var(--u) * 11px); }
-  #kbLegend.compact .kbl-s { font-size: calc(var(--u) * 9.5px); }
+  #kbLegend.compact .kbl-s { display: none; }
   @keyframes kblswoosh { to { background-position: 300% 0; } }
   #joinPop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; text-align: center;
     background: rgba(5,10,24,.94); border: calc(var(--mu) * 2px) solid rgba(120,200,255,.55);
@@ -91,10 +91,12 @@
   <div id="rotate">&#8635; ROTATE YOUR PHONE</div>
   <div id="kbLegend">
     <div class="kbl-t">&#9000; KEYBOARD MODE</div>
-    <div><b>P1</b> WASD move &middot; <b>F</b> hit &middot; <b>G</b> jump &middot; <b>R</b> block &middot; <b>T</b> special</div>
-    <div><b>P2</b> Arrows move &middot; <b>.</b> hit &middot; <b>/</b> jump &middot; <b>Shift</b> block &middot; <b>,</b> special</div>
+    <div><b>P1</b> WASD or Arrows move &middot; <b>F</b> hit &middot; <b>G</b> jump &middot; <b>R</b> block &middot; <b>T</b> special</div>
+    <div><b>P2 local</b> Arrows move &middot; <b>.</b> hit &middot; <b>/</b> jump &middot; <b>Shift</b> block &middot; <b>,</b> special</div>
+    <div><b>Xbox</b> stick/D-pad move &middot; <b>X</b> hit &middot; <b>A</b> jump &middot; <b>B</b> block &middot; <b>Y</b> special &middot; <b>Start</b> pause</div>
     <div class="kbl-s">ESC / P &mdash; pause &amp; settings</div>
   </div>
+  <div id="padStatus" style="position:absolute;top:2%;left:1%;z-index:6;display:none;color:#bfe9ff;background:rgba(8,16,36,.72);border:2px solid rgba(125,249,255,.55);border-radius:10px;padding:6px 10px;font:bold 13px Arial,sans-serif;pointer-events:none"></div>
   <button id="btnMute" title="Music on/off (M)">🔊</button>
   <div id="joinPop" style="display:none">
     <div class="jrow">
@@ -388,6 +390,7 @@ var sKO = function () { if (!playSfxNK('droneboom', 0.7)) beep(500, 40, 0.35, 't
 var keys = {};
 window.addEventListener('keydown', function (e) { keys[e.code] = true; noteInput('keyboard', e); if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code) >= 0) e.preventDefault(); });
 window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+window.addEventListener('blur', function () { keys = {}; });
 var touch = { left: false, right: false, up: false, down: false, atk: false, jump: false, block: false, spec: false };
 function bindBtn(id, prop) {
   var el = document.getElementById(id); if (!el) return;
@@ -448,23 +451,109 @@ document.addEventListener('pointerdown', function () { GHOST.last = performance.
   stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
 })();
 
-/* v27 key maps — P1: WASD + F/G/R/T (Space also jumps). P2: arrows + . / Shift ,
-   (numpad 1/0/2/3 also work). Touch flags merge into P1 exactly as in v26. */
-function p1Input() {
+/* v32 key maps - P1: WASD or Arrows + F/G/R/T (Space also jumps).
+   Arrows belong to P2 only in LOCAL 2P; in solo and online co-op they drive
+   the one local hero (that was the v31 bug: arrows did nothing in solo).
+   P2 local: arrows + . / Shift , (numpad 1/0/2/3 also work).
+   Xbox pads: pad 1 = P1, pad 2 = P2 local. Stick/D-pad move, X hit,
+   A jump, B block, Y special, LB block, RB special, Start pause. */
+var PAD = { prev: [{}, {}], connected: [false, false], names: ['', ''] };
+var TITLE_FOCUS = -1;
+function local2P() {
+  return (typeof players !== 'undefined' && players.length > 1 &&
+    typeof NET !== 'undefined' && NET.mode !== 'host' && NET.mode !== 'guest');
+}
+function padState(i) {
+  try {
+    var gps = navigator.getGamepads ? navigator.getGamepads() : [];
+    var gp = gps && gps[i];
+    return (gp && gp.connected !== false) ? gp : null;
+  } catch (e) { return null; }
+}
+function padBtn(gp, i) { return !!(gp && gp.buttons && gp.buttons[i] && gp.buttons[i].pressed); }
+function padInput(i) {
+  var gp = padState(i);
+  if (!gp) return null;
+  var ax = gp.axes || [], dz = 0.25;
   return {
-    left: !!(keys.KeyA || touch.left), right: !!(keys.KeyD || touch.right),
-    up: !!(keys.KeyW || touch.up), down: !!(keys.KeyS || touch.down),
-    atk: !!(keys.KeyF || touch.atk), jump: !!(keys.KeyG || keys.Space || touch.jump),
-    block: !!(keys.KeyR || touch.block), spec: !!(keys.KeyT || touch.spec)
+    left: (ax[0] || 0) < -dz || padBtn(gp, 14), right: (ax[0] || 0) > dz || padBtn(gp, 15),
+    up: (ax[1] || 0) < -dz || padBtn(gp, 12), down: (ax[1] || 0) > dz || padBtn(gp, 13),
+    atk: padBtn(gp, 2), jump: padBtn(gp, 0),
+    block: padBtn(gp, 1) || padBtn(gp, 4), spec: padBtn(gp, 3) || padBtn(gp, 5)
   };
 }
+function mergePad(base, i) {
+  var p = padInput(i); if (!p) return base;
+  for (var k in p) base[k] = !!(base[k] || p[k]);
+  return base;
+}
+function padKey(code) {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: code }));
+  window.dispatchEvent(new KeyboardEvent('keyup', { code: code }));
+}
+function pollGamepads() {
+  var changed = false;
+  for (var i = 0; i < 2; i++) {
+    var gp = padState(i), was = PAD.connected[i];
+    PAD.connected[i] = !!gp;
+    PAD.names[i] = gp ? (gp.id || 'Controller') : '';
+    if (PAD.connected[i] !== was) changed = true;
+    if (!gp) { PAD.prev[i] = {}; continue; }
+    var prev = PAD.prev[i], now = {};
+    [0, 1, 2, 3, 4, 5, 8, 9, 12, 13, 14, 15].forEach(function (b) { now[b] = padBtn(gp, b); });
+    var ax = gp.axes || [];
+    now.axL = (ax[0] || 0) < -0.5; now.axR = (ax[0] || 0) > 0.5;
+    now.axU = (ax[1] || 0) < -0.5; now.axD = (ax[1] || 0) > 0.5;
+    function edge(k) { return now[k] && !prev[k]; }
+    var st = (typeof state !== 'undefined') ? state : '';
+    var anyBtn = edge(0) || edge(2) || edge(3) || edge(9);
+    if (anyBtn || edge(12) || edge(13) || edge(14) || edge(15)) { noteInput('keyboard'); try { ac(); } catch (e) { } }
+    if (st === 'splash' && anyBtn) padKey('Enter');
+    else if (st === 'title' || st === 'pause') {
+      if (edge(14) || edge('axL')) padKey('ArrowLeft');
+      if (edge(15) || edge('axR')) padKey('ArrowRight');
+      if (edge(12) || edge('axU')) padKey('ArrowUp');
+      if (edge(13) || edge('axD')) padKey('ArrowDown');
+      if (edge(0)) padKey('Enter');
+      if (edge(9) && st === 'pause') padKey('Escape');
+      if (edge(9) && st === 'title') padKey('Enter');
+      if (edge(1) && st === 'pause') padKey('Escape');
+    } else if (st === 'play' || st === 'clear') {
+      if (edge(9) || edge(8)) padKey('Escape');
+    } else if (edge(0) || edge(9)) padKey('Enter');
+    PAD.prev[i] = now;
+  }
+  if (changed) {
+    var el = document.getElementById('padStatus');
+    if (el) {
+      var parts = [];
+      if (PAD.connected[0]) parts.push('🎮 XBOX P1 CONNECTED');
+      if (PAD.connected[1]) parts.push('🎮 XBOX P2 CONNECTED');
+      el.textContent = parts.join('  ·  ');
+      el.style.display = parts.length ? 'block' : 'none';
+    }
+  }
+}
+window.addEventListener('gamepadconnected', function () { pollGamepads(); });
+window.addEventListener('gamepaddisconnected', function () { pollGamepads(); });
+function p1Input() {
+  var ar = !local2P();
+  return mergePad({
+    left: !!(keys.KeyA || touch.left || (ar && keys.ArrowLeft)),
+    right: !!(keys.KeyD || touch.right || (ar && keys.ArrowRight)),
+    up: !!(keys.KeyW || touch.up || (ar && keys.ArrowUp)),
+    down: !!(keys.KeyS || touch.down || (ar && keys.ArrowDown)),
+    atk: !!(keys.KeyF || touch.atk), jump: !!(keys.KeyG || keys.Space || touch.jump),
+    block: !!(keys.KeyR || touch.block), spec: !!(keys.KeyT || touch.spec)
+  }, 0);
+}
 function p2Input() {
-  return {
+  return mergePad({
     left: !!keys.ArrowLeft, right: !!keys.ArrowRight,
     up: !!keys.ArrowUp, down: !!keys.ArrowDown,
     atk: !!(keys.Period || keys.Numpad1), jump: !!(keys.Slash || keys.Numpad0),
     block: !!(keys.ShiftRight || keys.Numpad2), spec: !!(keys.Comma || keys.Numpad3)
-  };
+  }, 1);
 }
 
 /* ---------- game data ---------- */
@@ -1647,6 +1736,7 @@ function frame(ts) {
   }
 }
 function frameBody(ts) {
+  pollGamepads();
   var dt = Math.min(0.033, (ts - last) / 1000 || 0.016); last = ts; bgT += dt;
   ctx.clearRect(0, 0, VW, VH);
   if (state !== prevState) { if (state === 'over') overT = 0; prevState = state; }
@@ -1691,7 +1781,11 @@ function frameBody(ts) {
     var gh = (NET.guestHero && NET.guestHero !== heroChoice) ? NET.guestHero : (heroChoice === 'axe' ? 'mervin' : 'axe');
     startGame(heroChoice, gh);
   }
-  if (state === 'title') { drawTitle(dt); return; }
+  if (state === 'title') { drawTitle(dt);
+    if (TITLE_FOCUS >= 0 && TITLE_BTNS[TITLE_FOCUS]) { var tfb = TITLE_BTNS[TITLE_FOCUS];
+      ctx.save(); ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(tfb.x - 4, tfb.y - 4, tfb.w + 8, tfb.h + 8, 11); ctx.stroke(); ctx.restore(); }
+    return; }
   if (finale) {
     finale.t += dt;
     var fb = finale.boss;
@@ -2059,13 +2153,14 @@ function drawPause() {
     PAUSE_BTNS.push({ x: bx, y: segY, w: segW, h: segH, act: 'CTRL', val: sg[0] });
   });
   ctx.font = 'bold 12.5px Arial'; ctx.fillStyle = '#cfe4ff';
-  ctx.fillText('P1  WASD MOVE \u00B7 F HIT \u00B7 G JUMP \u00B7 R BLOCK \u00B7 T SPECIAL', VW / 2, py + 258);
-  ctx.fillText('P2  ARROWS \u00B7 . HIT \u00B7 / JUMP \u00B7 SHIFT BLOCK \u00B7 , SPECIAL', VW / 2, py + 278);
-  ctx.fillText('TOUCH: stick + buttons \u00B7 ROLL: tap BLOCK while moving', VW / 2, py + 298);
+  ctx.fillText('P1  WASD / ARROWS MOVE \u00B7 F HIT \u00B7 G JUMP \u00B7 R BLOCK \u00B7 T SPECIAL', VW / 2, py + 252);
+  ctx.fillText('P2 LOCAL  ARROWS \u00B7 . HIT \u00B7 / JUMP \u00B7 SHIFT BLOCK \u00B7 , SPECIAL', VW / 2, py + 270);
+  ctx.fillText('XBOX: stick/D-pad move \u00B7 X hit \u00B7 A jump \u00B7 B block \u00B7 Y special \u00B7 Start pause', VW / 2, py + 288);
+  ctx.fillText('TOUCH: stick + buttons \u00B7 ROLL: tap BLOCK while moving', VW / 2, py + 306);
   ctx.fillStyle = '#ffd76a'; ctx.font = 'bold 13px Arial';
   ctx.fillText('BEST ' + Math.max(bestScore(), score).toLocaleString() + ' \u00B7 AXE \u{1F3C6} ' + (heroBest.axe || 0).toLocaleString() + ' \u00B7 MERVIN \u{1F3C6} ' + (heroBest.mervin || 0).toLocaleString(), VW / 2, py + 324);
   ctx.fillStyle = '#9fe8ff';
-  ctx.fillText('SAVE SLOT ' + saveSlot + ' \u00B7 NIAGARA KNOCKOUTS! v31', VW / 2, py + 344);
+  ctx.fillText('SAVE SLOT ' + saveSlot + ' \u00B7 NIAGARA KNOCKOUTS! v32', VW / 2, py + 344);
   if (NET.mode === 'guest') {
     ctx.font = 'bold 16px Arial'; ctx.fillStyle = '#ffd9b0';
     ctx.fillText('The host paused the game.', VW / 2, py + 398);
@@ -2302,8 +2397,18 @@ window.addEventListener('keydown', function (e) {
   }
   if ((e.code === 'Escape' || e.code === 'KeyP') && (state === 'play' || state === 'pause') && NET.mode !== 'guest') { state = state === 'pause' ? 'play' : 'pause'; return; }
   if (state === 'title') {
-    if (e.code === 'Digit1') heroChoice = 'axe';
-    if (e.code === 'Digit2') heroChoice = 'mervin';
+    if (e.code === 'Digit1' || e.code === 'ArrowLeft') heroChoice = 'axe';
+    if (e.code === 'Digit2' || e.code === 'ArrowRight') heroChoice = 'mervin';
+    if ((e.code === 'ArrowDown' || e.code === 'ArrowUp') && TITLE_BTNS.length) {
+      var td = e.code === 'ArrowDown' ? 1 : -1;
+      TITLE_FOCUS = TITLE_FOCUS < 0 ? 0 : (TITLE_FOCUS + td + TITLE_BTNS.length) % TITLE_BTNS.length;
+      return;
+    }
+    if ((e.code === 'Enter' || e.code === 'Space') && TITLE_FOCUS >= 0 && TITLE_BTNS[TITLE_FOCUS]) {
+      var tb2 = TITLE_BTNS[TITLE_FOCUS];
+      tapStart(tb2.x + tb2.w / 2, tb2.y + tb2.h / 2);
+      return;
+    }
     if ((e.code === 'Enter' || e.code === 'Space') && NET.mode !== 'guest') startGame(heroChoice, (NET.mode === 'host' && NET.connected) ? (heroChoice === 'axe' ? 'mervin' : 'axe') : null);
     if (e.code === 'KeyM') { MUS.on = !MUS.on; var bm = document.getElementById('btnMute'); if (bm) bm.textContent = MUS.on ? '🔊' : '🔇'; }
   } else if (state === 'ending' && e.code === 'Enter') { state = 'credits'; creditsT = 0; }

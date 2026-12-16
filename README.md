@@ -7,6 +7,8 @@ Fight through Clifton Hill, the gorge and the Falls, then face Mecha-Rex on the 
 ## Play
 Open `index.html` in a browser. Landscape recommended. Solo, local 2-player, or online co-op with a 6-letter room code.
 
+Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows + . hit, / jump, Shift block, , special. Xbox controller: stick/D-pad move, X hit, A jump, B block, Y special, Start pause.
+
 ## Credits
 - Created by Axe & Merv
 - Art by Luna
@@ -14,11 +16,14 @@ Open `index.html` in a browser. Landscape recommended. Solo, local 2-player, or 
 - AI Advanced Robotics
 
 ## Status
-v31, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
+v32, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
 
 Free to play. All rights reserved by the creators.
 
 ## Changelog
+### v32
+- Arrow keys fixed: they move P1 in solo and online co-op (before, arrows were P2-only, so they did nothing in solo). In local 2P arrows stay with P2. Title screen: Left/Right pick fighter, Up/Down cycle buttons, Enter confirms
+- Xbox controller support: left stick or D-pad move, X hit, A jump, B block, Y special, LB block, RB special, Start pause. Pad 1 is P1, pad 2 is P2 in local 2P. Connected indicator shows on screen
 ### v31
 Improvement pass borrowed from AXE & SPICE, plus its studio sounds and extra Gamers Score music.
 - Shield pickup: carry one, SPECIAL activates a bubble that blocks all damage for 6s or 3 hits
