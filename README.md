@@ -16,7 +16,7 @@ Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows
 - AI Advanced Robotics
 
 ## Status
-v40, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
+v41, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
 
 Free to play. All rights reserved by the creators.
 
@@ -69,3 +69,6 @@ Improvement pass borrowed from AXE & SPICE, plus its studio sounds and extra Gam
 - Held weapon follows the hand by pose
 - 16 studio SFX: melee, swing, KO boom, hurt, pickup, weapon up, shield up, revive, special cyclone, Mecha-Rex stomp and more
 - New Gamers Score loops: title intro, pause, credits, and Mecha-Rex boss theme
+
+## v41
+Axe/Merv exact-source sprites, punch/roundhouse/uppercut/down-punch combos, alpha/shadow cleanup.
