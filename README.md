@@ -16,11 +16,16 @@ Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows
 - AI Advanced Robotics
 
 ## Status
-v39, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
+v40, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
 
 Free to play. All rights reserved by the creators.
 
 ## Changelog
+### v40
+- Alpha/shadow cleanup, all characters checked: baked ground shadows removed from every sprite (fortune, vampire, Vampire Lord/King, punk, Mecha-Rex, Falls Warlord, biker) - the game draws its own shadow, no double shadow
+- White fringe/holes/specks removed: white under fortune dress, around bruiser shoes, under KO hoodie body, under vampire shoes, under arms/between legs; neighbour fragments and grey shadow remnants gone; legit whites kept (tank top, seagull, shoe soles, glowballs, sparks, smoke, water)
+- Mecha-Rex breath beam tapered to a point, no longer cut off at the frame edge
+- 200 images cleaned, same dimensions, never stretched; build 19.5MB
 ### v39
 - Repo build compressed to 19.5MB for GitHub upload (PNG/JPEG art recompressed to WebP, same dimensions, no stretch); white wedge/fringe alpha cleanup on new sprites (under arms/cape/legs), legit white clothing and seagull preserved
 - Boss walking backwards fixed: Vampire Lord/King art faces left, flip rule corrected per sheet; punk/Rex/Warlord face right
