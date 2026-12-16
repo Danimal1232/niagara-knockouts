@@ -7,7 +7,7 @@ Fight through Clifton Hill, the gorge and the Falls, then face Mecha-Rex on the 
 ## Play
 Open `index.html` in a browser. Landscape recommended. Solo, local 2-player, or online co-op with a 6-letter room code.
 
-Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows + . hit, / jump, Shift block, , special. Xbox controller: stick/D-pad move, X hit, A jump, B block, Y special, Start pause.
+Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows + . hit, / jump, Shift block, , special. Xbox controllers: two pads for two players, Pad1 = P1, Pad2 = P2, independent movement/buttons/rumble. Stick/D-pad move, X hit, A jump, B block, Y special, Start pause. Rumble ON/OFF in pause settings.
 
 ## Credits
 - Created by Axe & Merv
@@ -16,11 +16,15 @@ Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows
 - AI Advanced Robotics
 
 ## Status
-v33, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
+v34, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
 
 Free to play. All rights reserved by the creators.
 
 ## Changelog
+### v34
+- Xbox rumble + hit feedback: hit taken, block, shield, KO, boss hit/KO and pickup buzz, scaled intensity, safe no-op if unsupported
+- Two controllers for two players: first connected pad is Pad1/P1, second is Pad2/P2, independent input and rumble per pad, Pad1/Pad2 connected indicator on title/pause
+- Pause XBOX RUMBLE ON/OFF toggle, saved; KO hit-stop freeze 60ms, boss KO 70ms
 ### v33
 - Combo + score system: hits build a per-player combo counter with a 2.5s decay timer bar in the HUD, taking a hit breaks your combo
 - Milestone popups and bonuses at 10 / 25 / 50 hits (+250 / +750 / +2000)

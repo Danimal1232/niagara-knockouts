@@ -466,11 +466,46 @@ function local2P() {
 function padState(i) {
   try {
     var gps = navigator.getGamepads ? navigator.getGamepads() : [];
-    var gp = gps && gps[i];
-    return (gp && gp.connected !== false) ? gp : null;
+    var found = [];
+    for (var k = 0; k < (gps ? gps.length : 0); k++) {
+      if (gps[k] && gps[k].connected !== false) found.push(gps[k]);
+    }
+    return found[i] || null; /* v34: Pad1 = first connected = P1, Pad2 = second = P2 */
   } catch (e) { return null; }
 }
+function padStatusText() {
+  return 'PAD1 P1 ' + (PAD.connected[0] ? '\u25CF CONNECTED' : '\u25CB ---') +
+    '  \u00B7  PAD2 P2 ' + (PAD.connected[1] ? '\u25CF CONNECTED' : '\u25CB ---');
+}
 function padBtn(gp, i) { return !!(gp && gp.buttons && gp.buttons[i] && gp.buttons[i].pressed); }
+/* v34 Xbox rumble: dual-rumble via vibrationActuator, safe no-op anywhere else.
+   Pad mapping matches input: pad 1 = P1, pad 2 = P2 local; online only the
+   local hero rumbles (host P1, guest own hero on pad 1). */
+function padIndexForPlayer(p) {
+  if (!p || typeof players === 'undefined') return -1;
+  if (typeof NET !== 'undefined' && NET.mode === 'guest') return p.hero === NET.myHero ? 0 : -1;
+  if (typeof NET !== 'undefined' && NET.mode === 'host') return players.indexOf(p) === 0 ? 0 : -1;
+  var i = players.indexOf(p); return i >= 0 && i < 2 ? i : -1;
+}
+function rumblePad(i, duration, strong, weak) {
+  try {
+    if (typeof SET !== 'undefined' && SET.rumble === false) return false;
+    var gp = padState(i);
+    var act = gp && gp.vibrationActuator;
+    if (!act || typeof act.playEffect !== 'function') return false;
+    var pr = act.playEffect('dual-rumble', {
+      duration: Math.round(duration),
+      strongMagnitude: Math.min(1, Math.max(0, strong)),
+      weakMagnitude: Math.min(1, Math.max(0, weak))
+    });
+    if (pr && pr.catch) pr.catch(function () { });
+    return true;
+  } catch (e) { return false; }
+}
+function rumblePlayer(p, duration, strong, weak) {
+  var i = padIndexForPlayer(p);
+  return i < 0 ? false : rumblePad(i, duration, strong, weak);
+}
 function padInput(i) {
   var gp = padState(i);
   if (!gp) return null;
@@ -527,10 +562,9 @@ function pollGamepads() {
     var el = document.getElementById('padStatus');
     if (el) {
       var parts = [];
-      if (PAD.connected[0]) parts.push('🎮 XBOX P1 CONNECTED');
-      if (PAD.connected[1]) parts.push('🎮 XBOX P2 CONNECTED');
+      parts.push('🎮 ' + padStatusText());
       el.textContent = parts.join('  ·  ');
-      el.style.display = parts.length ? 'block' : 'none';
+      el.style.display = (PAD.connected[0] || PAD.connected[1]) ? 'block' : 'none';
     }
   }
 }
@@ -671,8 +705,8 @@ function deleteSlot(n) { try { ['level', 'best', 'grades', 'hbest', 'bestcombo']
 function mergeScores(hb) { if (!hb) return; var ch = false; ['axe', 'mervin'].forEach(function (h) { if ((hb[h] || 0) > (heroBest[h] || 0)) { heroBest[h] = hb[h]; ch = true; } }); if (ch) saveHeroBest(); }
 function shareScores(extra) { if (NET.connected) { var m = { t: 'scores', hb: { axe: heroBest.axe, mervin: heroBest.mervin } }; if (extra) for (var k in extra) m[k] = extra[k]; netSend(m); } }
 /* ---------- sound settings (pause popup) ---------- */
-var SET = { music: 1, sfx: 1 };
-try { var sv2 = JSON.parse(localStorage.getItem('nk_vol') || '{}'); if (typeof sv2.music === 'number') SET.music = Math.min(1, Math.max(0, sv2.music)); if (typeof sv2.sfx === 'number') SET.sfx = Math.min(1, Math.max(0, sv2.sfx)); } catch (e) { }
+var SET = { music: 1, sfx: 1, rumble: true }; /* v34 rumble toggle */
+try { var sv2 = JSON.parse(localStorage.getItem('nk_vol') || '{}'); if (typeof sv2.music === 'number') SET.music = Math.min(1, Math.max(0, sv2.music)); if (typeof sv2.sfx === 'number') SET.sfx = Math.min(1, Math.max(0, sv2.sfx)); if (typeof sv2.rumble === 'boolean') SET.rumble = sv2.rumble; } catch (e) { }
 function saveVols() { try { localStorage.setItem('nk_vol', JSON.stringify(SET)); } catch (e) { } }
 function applyVols() { if (typeof MUS !== 'undefined') { if (MUS.el) MUS.el.volume = 0.55 * SET.music; if (MUS.gain) MUS.gain.gain.value = 0.4 * SET.sfx; } }
 function bestGrade(lv) { try { return JSON.parse(localStorage.getItem(skey('grades')) || '[]')[lv] || null; } catch (e) { return null; } }
@@ -857,13 +891,15 @@ function castSpecial(p) {
 function hurtEnemy(e, dmg, dir, src) {
   e.hp -= dmg; e.flash = 0.12; e.x += dir * 14 * (1 - (e.resist || 0));
   dmgNums.push({ x: e.x, y: e.y - 96 - (e.z || 0), v: dmg, t: 0, big: dmg >= 3 });
-  if (src) { comboHit(src, dmg); FREEZE.t = Math.max(FREEZE.t, dmg >= 3 ? 0.07 : 0.04); }
+  if (src) { comboHit(src, dmg); if (e.boss && e.hp > 0) rumblePlayer(src, 110, 0.45, 0.25); } /* v34: hit-stop moved to KO only */
   if (e.z > 0 && e.hp > 0) e.vz = Math.max(e.vz || 0, 190);
   addFx('fx_hit', e.x, e.y - 60, 0.18); addSparks(e.x, e.y - 64 - (e.z || 0), dmg >= 3 ? 12 : 7, e.boss ? '#ff9a5a' : '#ffd76a'); if (dmg >= 3) addShake(3, 0.16);
   if (e.hp <= 0 && !e.dead) {
     e.dead = true; e.deadT = 0; if (!e.add) waveAlive--; sKO();
+    FREEZE.t = Math.max(FREEZE.t, e.boss ? 0.07 : 0.06); /* v34 KO hit-stop 60-70ms */
+    if (src) rumblePlayer(src, e.boss ? 340 : 210, e.boss ? 1 : 0.8, e.boss ? 0.7 : 0.45);
     lvlStats.kills++;
-    if (e.boss) { FREEZE.t = Math.max(FREEZE.t, 0.09); SLOW.t = Math.max(SLOW.t, 1.1); }
+    if (e.boss) { SLOW.t = Math.max(SLOW.t, 1.1); }
     else if (waveAlive <= 0) SLOW.t = Math.max(SLOW.t, 0.5);
     addFx('ko_stars', e.x, e.y - 90, 0.6);
     addScore(src, (e.boss ? 2000 : ENEMY_TYPES[e.type].score) + (src ? Math.min(500, (src.chain || 0) * 5) : 0));
@@ -893,7 +929,7 @@ function onWaveCleared() {
 function hurtPlayer(p, dmg) {
   if (!p || p.invuln > 0 || p.state === 'down' || state !== 'play') return;
   if (p.shieldT > 0) { // v31 shield bubble blocks all damage, 6s or 3 hits
-    p.shieldHits--; p.invuln = 0.45; addSparks(p.x, p.y - 70, 10, '#7df9ff'); beep(760, 1180, 0.1, 'sine', 0.09);
+    p.shieldHits--; p.invuln = 0.45; rumblePlayer(p, 70, 0.18, 0.3); addSparks(p.x, p.y - 70, 10, '#7df9ff'); beep(760, 1180, 0.1, 'sine', 0.09);
     if (p.shieldHits <= 0) { p.shieldT = 0; msg('SHIELD DOWN!', 0.9); }
     return;
   }
@@ -901,14 +937,14 @@ function hurtPlayer(p, dmg) {
     addFx('fx_slash', p.x + p.face * 30, p.y - 64, 0.16);
     beep(880, 620, 0.06, 'square', 0.09); noiseBurst(0.05, 0.08);
     p.x -= p.face * 4;
-    p.hp -= 1; lvlStats.dmg += 1; p.invuln = 0.35;
+    p.hp -= 1; lvlStats.dmg += 1; p.invuln = 0.35; rumblePlayer(p, 100, 0.35, 0.2);
     if (p.hp <= 0) {
       p.hp = 0; p.state = 'down'; p.down = true;
       if (players.every(function (q) { return q.down; })) setTimeout(function () { state = 'over'; }, 1100);
     }
     return;
   }
-  breakCombo(p); p.hp -= dmg; lvlStats.dmg += dmg; p.invuln = 0.8; p.state = 'hurt'; p.t = 0; addShake(4, 0.2); addSparks(p.x, p.y - 66, 8, '#ff8a8a');
+  breakCombo(p); p.hp -= dmg; lvlStats.dmg += dmg; p.invuln = 0.8; rumblePlayer(p, 160 + 60 * dmg, Math.min(1, 0.55 + 0.2 * dmg), 0.4); p.state = 'hurt'; p.t = 0; addShake(4, 0.2); addSparks(p.x, p.y - 66, 8, '#ff8a8a');
   p.x -= p.face * 10; sHurt();
   addFx('fx_hit', p.x, p.y - 66, 0.2);
   if (p.hp <= 0) {
@@ -1010,16 +1046,16 @@ function updatePickups(dt) {
         if (pk.kind === 'shield') {
           if (!p.shieldCarry && p.shieldT <= 0) { p.shieldCarry = true; pickupScore(p, 100); msg('SHIELD! SPECIAL = SHIELD UP +100', 1.3); }
           else pickupScore(p, 300), msg('+300', 0.9);
-          sPickup(); pickups.splice(i, 1);
+          sPickup(); rumblePlayer(p, 65, 0.12, 0.35); pickups.splice(i, 1);
         } else if (pk.kind === 'heart') {
           if (p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + 2); pickupScore(p, 100); msg('+1 HEART +100', 0.9); }
           else if (p.maxHp < 10) { p.maxHp += 2; p.hp = p.maxHp; pickupScore(p, 100); msg('BONUS HEART! MAX UP +100', 1.2); }
           else { pickupScore(p, 500); msg('+500', 0.9); }
-          sPickup(); pickups.splice(i, 1);
+          sPickup(); rumblePlayer(p, 65, 0.12, 0.35); pickups.splice(i, 1);
         } else {
           if (pk.noTouch > 0) continue;
           if (p.weapon !== 'fists' && p.weapon !== pk.kind) { tossWeapon(p.weapon, p.x, p.y, p.face); dropPickup(p.weapon, p.x - p.face * 44, p.y, 0.9); }
-          pickupScore(p, 100); p.weapon = pk.kind; p.weaponUses = WEAPONS[pk.kind].uses || 20; msg(WEAPONS[pk.kind].name + ' x' + p.weaponUses + '!', 0.9); playSfxNK('weaponup', 0.8); pickups.splice(i, 1);
+          pickupScore(p, 100); p.weapon = pk.kind; p.weaponUses = WEAPONS[pk.kind].uses || 20; msg(WEAPONS[pk.kind].name + ' x' + p.weaponUses + '!', 0.9); playSfxNK('weaponup', 0.8); rumblePlayer(p, 65, 0.12, 0.35); pickups.splice(i, 1);
         }
         break;
       }
@@ -2219,15 +2255,27 @@ function drawPause() {
     ctx.fillText(sg[1], bx + segW / 2, segY + 22);
     PAUSE_BTNS.push({ x: bx, y: segY, w: segW, h: segH, act: 'CTRL', val: sg[0] });
   });
+  /* v34 rumble toggle row */
+  ctx.font = 'bold 15px Arial'; ctx.fillStyle = '#bfe9ff'; ctx.textAlign = 'left';
+  ctx.fillText('\u{1F4F3} XBOX RUMBLE', px + 30, py + 254);
+  ctx.textAlign = 'center';
+  var rumW = 118, rumX = px + pw - 30 - rumW, rumY = py + 236, rumH = 28;
+  ctx.fillStyle = SET.rumble ? '#ffd76a' : 'rgba(20,30,58,0.95)';
+  ctx.beginPath(); ctx.roundRect(rumX, rumY, rumW, rumH, 9); ctx.fill();
+  ctx.strokeStyle = SET.rumble ? '#fff2c4' : 'rgba(150,210,255,0.55)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(rumX, rumY, rumW, rumH, 9); ctx.stroke();
+  ctx.font = 'bold 14px Arial'; ctx.fillStyle = SET.rumble ? '#1a1206' : '#dff2ff';
+  ctx.fillText(SET.rumble ? 'RUMBLE ON' : 'RUMBLE OFF', rumX + rumW / 2, rumY + 19);
+  PAUSE_BTNS.push({ x: rumX, y: rumY, w: rumW, h: rumH, act: 'RUMBLE' });
   ctx.font = 'bold 12.5px Arial'; ctx.fillStyle = '#cfe4ff';
-  ctx.fillText('P1  WASD / ARROWS MOVE \u00B7 F HIT \u00B7 G JUMP \u00B7 R BLOCK \u00B7 T SPECIAL', VW / 2, py + 252);
-  ctx.fillText('P2 LOCAL  ARROWS \u00B7 . HIT \u00B7 / JUMP \u00B7 SHIFT BLOCK \u00B7 , SPECIAL', VW / 2, py + 270);
-  ctx.fillText('XBOX: stick/D-pad move \u00B7 X hit \u00B7 A jump \u00B7 B block \u00B7 Y special \u00B7 Start pause', VW / 2, py + 288);
-  ctx.fillText('TOUCH: stick + buttons \u00B7 ROLL: tap BLOCK while moving', VW / 2, py + 306);
+  ctx.fillText('P1  WASD / ARROWS MOVE \u00B7 F HIT \u00B7 G JUMP \u00B7 R BLOCK \u00B7 T SPECIAL', VW / 2, py + 282);
+  ctx.fillText('P2 LOCAL  ARROWS \u00B7 . HIT \u00B7 / JUMP \u00B7 SHIFT BLOCK \u00B7 , SPECIAL', VW / 2, py + 298);
+  ctx.fillText('XBOX PAD1=P1 ' + (PAD.connected[0]?'\u25CF':'\u25CB') + ' \u00B7 PAD2=P2 ' + (PAD.connected[1]?'\u25CF':'\u25CB') + ' \u00B7 X/A/B/Y \u00B7 Start pause', VW / 2, py + 314);
+  ctx.fillText('TOUCH: stick + buttons \u00B7 ROLL: tap BLOCK while moving', VW / 2, py + 330);
   ctx.fillStyle = '#ffd76a'; ctx.font = 'bold 13px Arial';
-  ctx.fillText('BEST ' + Math.max(bestScore(), score).toLocaleString() + ' \u00B7 AXE \u{1F3C6} ' + (heroBest.axe || 0).toLocaleString() + ' \u00B7 MERVIN \u{1F3C6} ' + (heroBest.mervin || 0).toLocaleString(), VW / 2, py + 324);
+  ctx.fillText('BEST ' + Math.max(bestScore(), score).toLocaleString() + ' \u00B7 AXE \u{1F3C6} ' + (heroBest.axe || 0).toLocaleString() + ' \u00B7 MERVIN \u{1F3C6} ' + (heroBest.mervin || 0).toLocaleString(), VW / 2, py + 348);
   ctx.fillStyle = '#9fe8ff';
-  ctx.fillText('SAVE SLOT ' + saveSlot + ' \u00B7 NIAGARA KNOCKOUTS! v33', VW / 2, py + 344);
+  ctx.fillText('SAVE SLOT ' + saveSlot + ' \u00B7 NIAGARA KNOCKOUTS! v34', VW / 2, py + 364);
   if (NET.mode === 'guest') {
     ctx.font = 'bold 16px Arial'; ctx.fillStyle = '#ffd9b0';
     ctx.fillText('The host paused the game.', VW / 2, py + 398);
@@ -2254,6 +2302,7 @@ function handlePauseTap(x, y) {
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       PAUSE_FOCUS = i;
       if (b.act === 'CTRL') { setControls(b.val); return; }
+      if (b.act === 'RUMBLE') { SET.rumble = !SET.rumble; saveVols(); if (SET.rumble) rumblePad(0, 90, 0.5, 0.5); return; }
       if (b.act === 'RESUME') state = 'play';
       else if (b.act === 'EXIT GAME') { if (NET.mode === 'host') netSend({ t: 'bye' }); state = 'title'; NET.mode = 'off'; NET.connected = false; }
       else if (b.act === 'MUSIC' || b.act === 'SFX') {
@@ -2448,6 +2497,8 @@ window.addEventListener('keydown', function (e) {
         var nv = Math.min(1, Math.max(0, (pb2.act === 'MUSIC' ? SET.music : SET.sfx) + dir * 0.1));
         if (pb2.act === 'MUSIC') SET.music = nv; else SET.sfx = nv;
         saveVols(); applyVols();
+      } else if (pb2.act === 'RUMBLE') {
+        SET.rumble = dir > 0; saveVols(); if (SET.rumble) rumblePad(0, 90, 0.5, 0.5);
       } else if (pb2.act === 'CTRL') {
         var order = ['auto', 'keyboard', 'touch'];
         setControls(order[(order.indexOf(CTRL.setting) + dir + 3) % 3]);
@@ -2459,6 +2510,7 @@ window.addEventListener('keydown', function (e) {
       if (pb2.act === 'RESUME') state = 'play';
       else if (pb2.act === 'EXIT GAME') { if (NET.mode === 'host') netSend({ t: 'bye' }); state = 'title'; NET.mode = 'off'; NET.connected = false; }
       else if (pb2.act === 'CTRL') setControls(pb2.val);
+      else if (pb2.act === 'RUMBLE') { SET.rumble = !SET.rumble; saveVols(); if (SET.rumble) rumblePad(0, 90, 0.5, 0.5); }
       return;
     }
   }
