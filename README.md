@@ -2,7 +2,7 @@
 
 A 2-player TMNT-style side-scrolling beat-'em-up set in Niagara Falls, Canada.
 
-Fight through Clifton Hill, the gorge and the Falls, then face Mecha-Rex on the Hill.
+Fight through Clifton Hill, the gorge and the Falls, face Mecha-Rex, then take on the tall Vampire Lord at the end of Clifton Hill Neon Nights. Watch the seagulls - they steal your food.
 
 ## Play
 Open `index.html` in a browser. Landscape recommended. Solo, local 2-player, or online co-op with a 6-letter room code.
@@ -16,11 +16,15 @@ Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows
 - AI Advanced Robotics
 
 ## Status
-v36, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
+v37, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
 
 Free to play. All rights reserved by the creators.
 
 ## Changelog
+### v37
+- Vampire Lord boss at the end of Level 5 Clifton Hill Neon Nights: tall (about 1.6x hero height), boss intro and named health bar, blink dash behind you, cape sweep, glowballs, bat swarm, phase summons, KO wins the game
+- Seagull food thief: any food/health pickup (hamburger, heart, funnel cake, cotton candy) can trigger a gull swoop - it steals the food and flies away; swat it to make it drop the food, roll to dodge the head hit
+- Sprite animation frames for thugs, vampire, fortune teller and seagull (fly/dive/steal/carry), cut clean, never stretched
 ### v36
 - Seagull size fix: sprite scaled to about 1/3 (104px to 36px, wingspan about hero torso width), swoop retargeted to head height, hitboxes shrunk to match visual, roll/jump-swat still work
 ### v35
