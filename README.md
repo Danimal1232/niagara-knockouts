@@ -16,11 +16,16 @@ Controls: P1 WASD or Arrows + F hit, G jump, R block, T special. P2 local Arrows
 - AI Advanced Robotics
 
 ## Status
-v32, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
+v33, actively developed. Built with AI assistance, directed, tested and shipped by Axe.
 
 Free to play. All rights reserved by the creators.
 
 ## Changelog
+### v33
+- Combo + score system: hits build a per-player combo counter with a 2.5s decay timer bar in the HUD, taking a hit breaks your combo
+- Milestone popups and bonuses at 10 / 25 / 50 hits (+250 / +750 / +2000)
+- Score for hits, KOs (combo bonus on top), bosses and pickups (+100, overflow heart/shield worth more)
+- Win and game-over screens show total score, best combo and rank S/A/B/C; title shows best score and best combo, saved per save slot
 ### v32
 - Arrow keys fixed: they move P1 in solo and online co-op (before, arrows were P2-only, so they did nothing in solo). In local 2P arrows stay with P2. Title screen: Left/Right pick fighter, Up/Down cycle buttons, Enter confirms
 - Xbox controller support: left stick or D-pad move, X hit, A jump, B block, Y special, LB block, RB special, Start pause. Pad 1 is P1, pad 2 is P2 in local 2P. Connected indicator shows on screen
